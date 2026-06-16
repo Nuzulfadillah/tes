@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laporan Praktik Integrasi Sistem: RESTful API Panen Petani</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#ffffff;--bg2:#f7f7f5;--bg3:#f0efeb;
+    --text:#1a1a1a;--text2:#555;--text3:#999;
+    --border:#e5e5e0;--border2:#d0d0c8;
+    --green-bg:#eaf3de;--green-txt:#3b6d11;
+    --blue-bg:#e6f1fb;--blue-txt:#185fa5;
+    --amber-bg:#faeeda;--amber-txt:#854f0b;
+    --teal-bg:#e1f5ee;--teal-txt:#0f6e56;
+    --red-bg:#fcebeb;--red-txt:#a32d2d;
+    --radius:8px;--radius-lg:12px;
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--text);background:var(--bg);line-height:1.7;font-size:15px}
+  a{color:inherit;text-decoration:none}
+
+  /* Layout */
+  .page{display:flex;min-height:100vh}
+  .sidebar{width:230px;min-width:230px;background:var(--bg2);border-right:1px solid var(--border);padding:1.5rem 1rem;position:fixed;top:0;left:0;height:100vh;overflow-y:auto}
+  .main{margin-left:230px;flex:1;padding:2.5rem 3rem;max-width:900px}
+
+  /* Sidebar */
+  .sidebar-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px}
+  .sidebar-sub{font-size:11px;color:var(--text3);margin-bottom:1.25rem}
+  .sidebar-group{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin:1.25rem 0 .35rem}
+  .sidebar nav a{display:block;font-size:12.5px;color:var(--text2);padding:3px 8px;border-radius:6px;margin:1px 0;transition:background .15s,color .15s}
+  .sidebar nav a:hover{background:var(--bg);color:var(--text)}
+  .badge{display:inline-block;font-size:10px;font-weight:600;padding:1px 6px;border-radius:10px;margin-left:4px;vertical-align:middle}
+  .b200{background:var(--green-bg);color:var(--green-txt)}
+  .b201{background:var(--blue-bg);color:var(--blue-txt)}
+  .b401{background:var(--amber-bg);color:var(--amber-txt)}
+  .b404{background:var(--red-bg);color:var(--red-txt)}
+
+  /* Header */
+  .header{margin-bottom:2.5rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border)}
+  .header .label{font-size:12px;color:var(--text3);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.06em}
+  h1{font-size:26px;font-weight:600;line-height:1.3;margin-bottom:.4rem}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:.75rem}
+  .chip{font-size:12px;color:var(--text2);border:1px solid var(--border2);border-radius:20px;padding:3px 12px}
+
+  /* Sections */
+  .section{margin-bottom:3rem;scroll-margin-top:1.5rem}
+  .section-heading{display:flex;align-items:center;gap:10px;margin-bottom:1rem}
+  .section-num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--bg3);border:1px solid var(--border);font-size:11px;font-weight:600;color:var(--text2);flex-shrink:0}
+  h2{font-size:19px;font-weight:600}
+  h3{font-size:14px;font-weight:600;margin:1.25rem 0 .5rem;color:var(--text)}
+  p{font-size:13.5px;color:var(--text2);margin-bottom:.65rem;line-height:1.75}
+  hr.divider{border:none;border-top:1px solid var(--border);margin:2.5rem 0}
+  code{font-family:'SF Mono','Fira Code',monospace;font-size:12px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;color:var(--text)}
+
+  /* Table */
+  table{width:100%;border-collapse:collapse;font-size:13px;margin:1rem 0}
+  th{text-align:left;font-size:11px;font-weight:600;color:var(--text3);padding:7px 12px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.04em}
+  td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:top;font-size:13px;color:var(--text2)}
+  td:first-child{font-weight:500;color:var(--text);white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  .tbl-wrap{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin:1rem 0}
+
+  /* Code block */
+  .code{background:#1e1e2e;border-radius:var(--radius-lg);padding:1rem 1.25rem;font-family:'SF Mono','Fira Code',monospace;font-size:12.5px;line-height:1.75;margin:.75rem 0;overflow-x:auto;color:#cdd6f4}
+  .code .c{color:#6c7086}
+  .code .k{color:#89b4fa}
+  .code .s{color:#a6e3a1}
+
+  /* Tree */
+  .tree{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem;font-family:'SF Mono','Fira Code',monospace;font-size:12.5px;line-height:2;color:var(--text2)}
+  .tree .dir{color:var(--text);font-weight:600}
+  .tree .cmt{color:var(--text3)}
+
+  /* Endpoint cards */
+  .endpoint-card{border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem 1.5rem;margin-bottom:1.25rem;background:var(--bg)}
+  .ep-header{display:flex;align-items:center;gap:10px;margin-bottom:.6rem;flex-wrap:wrap}
+  .method{font-size:11px;font-weight:700;padding:3px 9px;border-radius:5px;min-width:55px;text-align:center;letter-spacing:.03em}
+  .GET{background:var(--green-bg);color:var(--green-txt)}
+  .POST{background:var(--blue-bg);color:var(--blue-txt)}
+  .PUT{background:var(--amber-bg);color:var(--amber-txt)}
+  .PATCH{background:var(--teal-bg);color:var(--teal-txt)}
+  .DELETE{background:var(--red-bg);color:var(--red-txt)}
+  .ep-url{font-family:'SF Mono','Fira Code',monospace;font-size:13px;color:var(--text);word-break:break-all}
+  .status{font-size:11px;font-weight:700;padding:3px 9px;border-radius:10px;margin-left:auto}
+  .s200{background:var(--green-bg);color:var(--green-txt)}
+  .s201{background:var(--blue-bg);color:var(--blue-txt)}
+  .s401{background:var(--amber-bg);color:var(--amber-txt)}
+  .s404{background:var(--red-bg);color:var(--red-txt)}
+  .ep-num{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.35rem}
+
+  /* Conclusion */
+  .concl-item{display:flex;gap:12px;margin-bottom:.85rem;font-size:13.5px;color:var(--text2);line-height:1.75}
+  .concl-dot{width:7px;height:7px;border-radius:50%;background:#1D9E75;margin-top:8px;flex-shrink:0}
+
+  /* Mobile */
+  @media(max-width:720px){
+    .sidebar{display:none}
+    .main{margin-left:0;padding:1.5rem 1.25rem}
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-title">Integrasi Sistem</div>
+  <div class="sidebar-sub">Laporan Praktik Backend</div>
+  <nav>
+    <div class="sidebar-group">Dokumentasi Utama</div>
+    <a href="#pendahuluan">1. Pendahuluan</a>
+    <a href="#environment">2. Persiapan Environment</a>
+    <a href="#struktur">3. Struktur Proyek</a>
+    <a href="#penjelasan">4. Penjelasan Server</a>
+    <a href="#lembar-kerja">5. Lembar Kerja Praktik</a>
+
+    <div class="sidebar-group">Daftar Pengujian (API)</div>
+    <a href="#p1">P1: Akses Root <span class="badge b200">200</span></a>
+    <a href="#p2">P2: Dokumentasi API <span class="badge b200">200</span></a>
+    <a href="#p3">P3: Tanpa API Key <span class="badge b401">401</span></a>
+    <a href="#p4">P4: Get Panen (All) <span class="badge b200">200</span></a>
+    <a href="#p5">P5: Filter Data <span class="badge b200">200</span></a>
+    <a href="#p6">P6: Get by ID <span class="badge b200">200</span></a>
+    <a href="#p7">P7: Tambah Data <span class="badge b201">201</span></a>
+    <a href="#p8">P8: Update PUT <span class="badge b200">200</span></a>
+    <a href="#p9">P9: Update PATCH <span class="badge b200">200</span></a>
+    <a href="#p10">P10: Hapus Data <span class="badge b200">200</span></a>
+    <a href="#p11">P11: Endpoint 404 <span class="badge b404">404</span></a>
+    <a href="#p12">P12: Test cURL <span class="badge b200">200</span></a>
+
+    <div class="sidebar-group">Penutup</div>
+    <a href="#kesimpulan">6. Kesimpulan</a>
+  </nav>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="label">Manajemen Panen Petani</div>
+    <h1>Laporan Praktik Integrasi Sistem:<br>RESTful API Panen Petani</h1>
+    <div class="chips">
+      <span class="chip">Node.js</span>
+      <span class="chip">Express.js</span>
+      <span class="chip">Thunder Client</span>
+    </div>
+  </div>
+
+  <!-- 1. PENDAHULUAN -->
+  <div class="section" id="pendahuluan">
+    <div class="section-heading">
+      <span class="section-num">1</span>
+      <h2>Pendahuluan</h2>
+    </div>
+    <p>Modul praktikum ini menguraikan perancangan sistem backend <strong>RESTful API Manajemen Data Panen Petani</strong> berbasis runtime environment Node.js. Implementasi ini berfungsi sebagai pembuktian praktis dari implementasi sepuluh pilar arsitektur RESTful global seperti yang diilustrasikan pada acuan skema rancangan ekosistem perkuliahan.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Prinsip RESTful API</th><th>Penerapan Spesifik pada Project Panen Petani</th></tr></thead>
+        <tbody>
+          <tr><td>Penamaan Resource</td><td>Mengisolasi objek data menggunakan nomina jamak: <code>/api/v1/panen</code></td></tr>
+          <tr><td>Operasi HTTP (CRUD)</td><td>GET &nbsp;POST &nbsp;PUT &nbsp;PATCH &nbsp;DELETE</td></tr>
+          <tr><td>Control Versioning</td><td>Menyisipkan URL prefix path: <code>/api/v1/</code></td></tr>
+          <tr><td>Content Negotiation</td><td>Format standar <code>JSON</code></td></tr>
+          <tr><td>Penyaringan Query</td><td>Filter URL parameter: <code>?jenis_tanaman=...</code></td></tr>
+          <tr><td>Status Code Standar</td><td><code>200</code> OK, <code>201</code> Created, <code>401</code> Unauthorized, <code>404</code> Not Found</td></tr>
+          <tr><td>Keamanan Gerbang</td><td>Header kustom wajib: <code>X-API-Key</code></td></tr>
+          <tr><td>Sifat Idempotent</td><td>GET, PUT, DELETE konsisten jika dipanggil berulang kali</td></tr>
+          <tr><td>HATEOAS Navigasi</td><td>Hypermedia tautan referensi otomatis di properti <code>_links</code></td></tr>
+          <tr><td>Prinsip Stateless</td><td>Setiap request diproses secara independen dan utuh</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Teknologi yang Digunakan</h3>
+    <div class="chips" style="margin-top:.5rem">
+      <span class="chip">Node.js — Runtime mesin JavaScript backend</span>
+      <span class="chip">Express.js — Framework routing & middleware</span>
+      <span class="chip">Thunder Client — REST Client di VS Code</span>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- 2. ENVIRONMENT -->
+  <div class="section" id="environment">
+    <div class="section-heading">
+      <span class="section-num">2</span>
+      <h2>Persiapan Environment</h2>
+    </div>
+    <h3>A. Mengaktifkan Local Server</h3>
+    <p>Inisialisasi dependensi library node_modules dan eksekusi development server melalui perintah terminal berikut:</p>
+    <div class="code"><span class="c"># Menjalankan skrip otomatis nodemon development</span>
+npm run dev</div>
+    <p>Setelah dieksekusi, terminal akan menampilkan log sukses seperti berikut:</p>
+    <div class="code">✅ Server berjalan aktif di http://localhost:3000
+📖 Dokumentasi API: http://localhost:3000/api/docs
+🌾 Endpoint panen: http://localhost:3000/api/v1/panen</div>
+
+    <h3>B. Alternatif Pengujian Eksternal: Thunder Client</h3>
+    <p>Jika tidak menggunakan Postman, manfaatkan ekstensi <strong>Thunder Client</strong> yang terintegrasi langsung di VS Code. Lebih ringan dan efisien untuk pengujian RESTful API secara lokal.</p>
+    <p>Cara instalasi Thunder Client di VS Code:</p>
+    <p style="padding-left:1rem;border-left:3px solid var(--border2)">
+      1. Buka VS Code → menu <strong>Extensions</strong> (<code>Ctrl+Shift+X</code>)<br>
+      2. Ketik <code>Thunder Client</code> di kolom pencarian<br>
+      3. Klik <strong>Install</strong> pada ekstensi berlambang petir ungu<br>
+      4. Ikon Thunder Client muncul di sidebar kiri VS Code dan siap digunakan
+    </p>
+  </div>
+
+  <hr class="divider">
+
+  <!-- 3. STRUKTUR -->
+  <div class="section" id="struktur">
+    <div class="section-heading">
+      <span class="section-num">3</span>
+      <h2>Struktur Proyek Terstruktur (src)</h2>
+    </div>
+    <p>Representasi susunan berkas dan folder fungsional pada aplikasi backend <strong>Panen Petani</strong>:</p>
+    <div class="tree">
+<span class="dir">PANEN PETANI/</span>
+├── node_modules/
+├── src/
+│   ├── data/
+│   │   └── panen.js       <span class="cmt">// Model data / local state mock database panen</span>
+│   ├── middleware/
+│   │   ├── apiKey.js      <span class="cmt">// Interseptor validasi X-API-Key</span>
+│   │   └── logger.js      <span class="cmt">// Tracker log aktivitas request masuk</span>
+│   ├── routes/
+│   │   └── panen.js       <span class="cmt">// Manajemen endpoint modular rute /api/v1/panen</span>
+│   └── server.js          <span class="cmt">// Berkas utama konfigurasi & inisialisasi Express app</span>
+└── package.json</div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- 4. PENJELASAN SERVER -->
+  <div class="section" id="penjelasan">
+    <div class="section-heading">
+      <span class="section-num">4</span>
+      <h2>Penjelasan Server Entry Point (server.js)</h2>
+    </div>
+    <div class="code"><span class="k">const</span> express = <span class="k">require</span>(<span class="s">'express'</span>);
+<span class="k">const</span> app = express();
+
+app.use(express.json()); <span class="c">// Built-in middleware untuk parsing JSON request payload body</span>
+
+<span class="c">// Menghubungkan rute modular terproteksi</span>
+app.use(<span class="s">'/api/v1/panen'</span>, <span class="k">require</span>(<span class="s">'./routes/panen'</span>));</div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- 5. LEMBAR KERJA -->
+  <div class="section" id="lembar-kerja">
+    <div class="section-heading">
+      <span class="section-num">5</span>
+      <h2>Lembar Kerja Praktik Pengujian API (Thunder Client)</h2>
+    </div>
+
+    <!-- P1 -->
+    <div class="endpoint-card" id="p1">
+      <div class="ep-num">P1</div>
+      <div class="ep-header">
+        <span class="method GET">GET</span>
+        <span class="ep-url">http://localhost:3000/</span>
+        <span class="status s200">200 OK</span>
+      </div>
+      <p><strong>Akses Root Endpoint API.</strong> Pengujian rute utama dilakukan tanpa melampirkan token keamanan sebagai penanda gerbang awal bahwa server berjalan normal di <code>http://localhost:3000</code>.</p>
+      <div class="code">{
+  <span class="s">"success"</span>: true,
+  <span class="s">"message"</span>: <span class="s">"👋 Selamat datang di RESTful API Panen Petani!"</span>,
+  <span class="s">"version"</span>: <span class="s">"1.0.0"</span>
+}</div>
+    </div>
+
+    <!-- P2 -->
+    <div class="endpoint-card" id="p2">
+      <div class="ep-num">P2</div>
+      <div class="ep-header">
+        <span class="method GET">GET</span>
+        <span class="ep-url">http://localhost:3000/api/docs</span>
+        <span class="status s200">200 OK</span>
+      </div>
+      <p><strong>Eksplorasi Dokumentasi API Terintegrasi.</strong> Menyediakan informasi skema parameter, rute yang tersedia, serta instruksi autentikasi header.</p>
+      <div class="code">{
+  <span class="s">"success"</span>: true,
+  <span class="s">"message"</span>: <span class="s">"Dokumentasi API Panen Petani"</span>,
+  <span class="s">"apiKey"</span>: { <span class="s">"header"</span>: <span class="s">"X-API-Key"</span>, <span class="s">"value"</span>: <span class="s">"tif-api-key-panen-2026"</span> }
+}</div>
+    </div>
+
+    <!-- P3 -->
+    <div class="endpoint-card" id="p3">
+      <div class="ep-num">P3</div>
+      <div class="ep-header">
+        <span class="method GET">GET</span>
+        <span class="ep-url">http://localhost:3000/api/v1/panen</span>
+        <span class="status s401">401 Unauthorized</span>
+      </div>
+      <p><strong>Uji Proteksi Gerbang Keamanan (Tanpa API Key).</strong> Membuktikan middleware <code>apiKey.js</code> memblokir akses ilegal tanpa kredensial valid pada header.</p>
+      <div class="code">{
+  <span class="s">"success"</span>: false,
+  <span class="s">"error"</span>: { <span class="s">"code"</span>: 401, <span class="s">"message"</span>: <span class="s">"API Key diperlukan. Kirim header: X-API-Key"</span> }
+}</div>
+    </div>
+
+    <!-- P4 -->
+    <div class="endpoint-card" id="p4">
+      <div class="ep-num">P4</div>
+      <div class="ep-header">
+        <span class="method GET">GET</span>
+        <span class="ep-url">http://localhost:3000/api/v1/panen</span>
+        <span class="status s200">200 OK</span>
+      </div>
+      <p><strong>Ambil Semua Records Data Panen.</strong> Sertakan <code>X-API-Key</code> pada HTTP Headers. Server berhasil melakukan Read All dan menyajikan data seluruh komoditas dalam bentuk array of objects.</p>
+      <div class="code">Headers: X-API-Key: tif-api-key-panen-2026</div>
+    </div>
+
+    <!-- P5 -->
+    <div class="endpoint-card" id="p5">
+      <div class="ep-num">P5</div>
+      <div class="ep-header">
+        <span class="method GET">GET</span>
+        <span class="ep-url">http://localhost:3000/api/v1/panen?jenis_tanaman=Padi</span>
+        <span class="status s200">200 OK</span>
+      </div>
+      <p><strong>Penyaringan Data (Query Parameter).</strong> Backend menangkap nilai filter melalui variabel <code>req.query.jenis_tanaman=Padi</code> untuk memisahkan komoditas padi secara spesifik.</p>
+    </div>
+
+    <!-- P6 -->
+    <div class="endpoint-card" id="p6">
+      <div class="ep-num">P6</div>
+      <div class="ep-header">
+        <span class="method GET">GET</span>
+        <span class="ep-url">http://localhost:3000/api/v1/panen/401</span>
+        <span class="status s200">200 OK</span>
+      </div>
+      <p><strong>Ambil Data Spesifik Berdasarkan ID Panen.</strong> Menggunakan segmen parameter URL <code>req.params.id_panen</code> untuk mengisolasi record tunggal secara presisi.</p>
+      <div class="code">{
+  <span class="s">"success"</span>: true,
+  <span class="s">"message"</span>: <span class="s">"Data panen ditemukan"</span>,
+  <span class="s">"data"</span>: {
+    <span class="s">"id_panen"</span>: 401,
+    <span class="s">"jenis_tanaman"</span>: <span class="s">"Padi Varietas Unggul"</span>
+  }
+}</div>
+    </div>
+
+    <!-- P7 -->
+    <div class="endpoint-card" id="p7">
+      <div class="ep-num">P7</div>
+      <div class="ep-header">
+        <span class="method POST">POST</span>
+        <span class="ep-url">http://localhost:3000/api/v1/panen</span>
+        <span class="status s201">201 Created</span>
+      </div>
+      <p><strong>Tambah Pencatatan Panen Baru.</strong> Operasi Create via HTTP POST sukses disubmit dan berhasil disimpan ke dalam daftar memori penyimpanan.</p>
+      <div class="code">Request Body:
+{
+  <span class="s">"id_petani"</span>: 3,
+  <span class="s">"jenis_tanaman"</span>: <span class="s">"Kelapa"</span>,
+  <span class="s">"berat_kg"</span>: 1000
+}</div>
+      <div class="code">{
+  <span class="s">"success"</span>: true,
+  <span class="s">"message"</span>: <span class="s">"Data panen berhasil ditambahkan"</span>
+}</div>
+    </div>
+
+    <!-- P8 -->
+    <div class="endpoint-card" id="p8">
+      <div class="ep-num">P8</div>
+      <div class="ep-header">
+        <span class="method PUT">PUT</span>
+        <span class="ep-url">http://localhost:3000/api/v1/panen/403</span>
+        <span class="status s200">200 OK</span>
+      </div>
+      <p><strong>Modifikasi Objek Menyeluruh (PUT Full Update).</strong> Kata kerja <code>PUT</code> menggantikan keseluruhan struktur data lama dengan payload baru.</p>
+      <div class="code">Payload JSON Body:
+{ <span class="s">"jenis_tanaman"</span>: <span class="s">"Kacang Panjang"</span>, <span class="s">"berat_kg"</span>: 1000 }</div>
+    </div>
+
+    <!-- P9 -->
+    <div class="endpoint-card" id="p9">
+      <div class="ep-num">P9</div>
+      <div class="ep-header">
+        <span class="method PATCH">PATCH</span>
+        <span class="ep-url">http://localhost:3000/api/v1/panen/403</span>
+        <span class="status s200">200 OK</span>
+      </div>
+      <p><strong>Modifikasi Parsial Data (PATCH Partial Update).</strong> Hanya merubah properti <code>jenis_tanaman</code> menjadi "Cabai Rawit" tanpa mengganggu properti lain.</p>
+      <div class="code">Payload: { <span class="s">"jenis_tanaman"</span>: <span class="s">"Cabai Rawit"</span> }</div>
+    </div>
+
+    <!-- P10 -->
+    <div class="endpoint-card" id="p10">
+      <div class="ep-num">P10</div>
+      <div class="ep-header">
+        <span class="method DELETE">DELETE</span>
+        <span class="ep-url">http://localhost:3000/api/v1/panen/408</span>
+        <span class="status s200">200 OK</span>
+      </div>
+      <p><strong>Operasi Penghapusan Record Berkas Panen.</strong> Metode destruktif <code>DELETE</code> berhasil menemukan target dan mencabut entitas secara permanen dari basis data lokal.</p>
+      <div class="code">{
+  <span class="s">"success"</span>: true,
+  <span class="s">"message"</span>: <span class="s">"Data panen berhasil dihapus"</span>
+}</div>
+    </div>
+
+    <!-- P11 -->
+    <div class="endpoint-card" id="p11">
+      <div class="ep-num">P11</div>
+      <div class="ep-header">
+        <span class="method DELETE">DELETE</span>
+        <span class="ep-url">http://localhost:3000/api/v1/tanaman</span>
+        <span class="status s404">404 Not Found</span>
+      </div>
+      <p><strong>Uji Penanganan Error (Endpoint 404 Malformed).</strong> Client menembak request ke rute yang keliru. Skrip fallback menangkap rute liar dan mengembalikan pesan petunjuk kustom.</p>
+      <div class="code">{
+  <span class="s">"success"</span>: false,
+  <span class="s">"error"</span>: {
+    <span class="s">"code"</span>: 404,
+    <span class="s">"message"</span>: <span class="s">"Endpoint DELETE /api/v1/tanaman tidak ditemukan"</span>
+  }
+}</div>
+    </div>
+
+    <!-- P12 -->
+    <div class="endpoint-card" id="p12">
+      <div class="ep-num">P12</div>
+      <div class="ep-header">
+        <span class="method GET">GET</span>
+        <span class="ep-url">Terminal cURL</span>
+        <span class="status s200">200 OK</span>
+      </div>
+      <p><strong>Pengujian Eksternal Portabel Menggunakan cURL.</strong> Membuktikan validitas RESTful API yang bersifat independen dan siap dikonsumsi berbagai client platform.</p>
+      <div class="code">curl -X GET http://localhost:3000/api/v1/panen \
+  -H <span class="s">"X-API-Key: tif-api-key-panen-2026"</span></div>
+    </div>
+
+  </div>
+
+  <hr class="divider">
+
+  <!-- 6. KESIMPULAN -->
+  <div class="section" id="kesimpulan">
+    <div class="section-heading">
+      <span class="section-num">6</span>
+      <h2>Kesimpulan</h2>
+    </div>
+    <p>Berdasarkan seluruh rangkaian perancangan, implementasi, hingga pengujian komprehensif, diperoleh beberapa kesimpulan penting:</p>
+    <div style="margin-top:1rem">
+      <div class="concl-item">
+        <div class="concl-dot"></div>
+        <div><strong>Arsitektur RESTful yang Konsisten</strong> — Backend Panen Petani terbukti sukses mengadopsi pilar utama RESTful API global: penamaan rute berbasis nomina jamak <code>/api/v1/panen</code>, pemanfaatan HTTP verbs (GET, POST, PUT, PATCH, DELETE), versioning, hingga implementasi HATEOAS.</div>
+      </div>
+      <div class="concl-item">
+        <div class="concl-dot"></div>
+        <div><strong>Keamanan Data Terjamin</strong> — Interceptor middleware autentikasi kustom berhasil memvalidasi <code>X-API-Key</code> secara otomatis, memblokir request ilegal (HTTP 401) tanpa mengganggu lalu lintas pengguna yang sah.</div>
+      </div>
+      <div class="concl-item">
+        <div class="concl-dot"></div>
+        <div><strong>Penanganan Error Berstandar Global</strong> — Sistem fallback catch-all route middleware mampu meredam kegagalan fatal dengan mengalihkan malformed request ke status 404 Not Found beserta pesan petunjuk JSON yang informatif.</div>
+      </div>
+      <div class="concl-item">
+        <div class="concl-dot"></div>
+        <div><strong>Independensi & Kesiapan Integrasi</strong> — API bersifat stateless, modular, dan portabel. Keberhasilan pengujian via cURL menegaskan backend ini siap dikonsumsi oleh platform frontend eksternal (Web, Mobile Android/iOS, IoT).</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+</body>
+</html>
